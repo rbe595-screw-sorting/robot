@@ -23,10 +23,6 @@ from geometry_msgs.msg import TransformStamped
 from tf2_ros import TransformBroadcaster
 
 
-
-
-
-
 class ArucoDetection(Node):
 
     def __init__(self):
@@ -142,18 +138,6 @@ class ArucoDetection(Node):
 
     def wrist_image_callback(self, msg):
 
-        # now = self.get_clock().now()
-
-        # image_time = rclpy.time.Time.from_msg(
-        #     msg.header.stamp
-        # )
-
-        # latency = (now - image_time).nanoseconds / 1e9
-
-        # self.get_logger().info(
-        #     f'Camera latency: {latency:.3f}s'
-        # )
-
         self.wrist_image_msg = msg
         self.wrist_image = self.bridge.imgmsg_to_cv2(
             msg,
@@ -171,13 +155,6 @@ class ArucoDetection(Node):
             msg.d,
             dtype=np.float64
         )
-
-        # self.get_logger().info(
-        #     f"Received camera calibration:\n{self.camera_matrix}\n"
-        #     f"Distortion: {self.distortion_coefficients}"
-        # )
-
-        # Only need the calibration once
         self.destroy_subscription(self.camera_info_sub)
 
     def control_loop(self):
@@ -212,11 +189,6 @@ class ArucoDetection(Node):
             self.aruco_dict,
             parameters=self.detector_params
         )
-        # self.get_logger().info(
-        #     f"Detected IDs: {ids.flatten().tolist() if ids is not None else 'None'}"
-        # )
-
-        detection_time = time.perf_counter() - start
 
         if ids is not None:
 
@@ -280,11 +252,6 @@ class ArucoDetection(Node):
                         latest_transform.header.stamp.nanosec * 1e-9
                     )
 
-                    # self.get_logger().info(
-                    #     f"Image time: {image_time:.3f}, "
-                    #     f"Latest TF time: {tf_time:.3f}, "
-                    #     f"Difference: {image_time - tf_time:.3f}"
-                    # )
                     transform = self.tf_buffer.lookup_transform(
                         self.world_frame,
                         image_msg.header.frame_id,
@@ -298,22 +265,14 @@ class ArucoDetection(Node):
 
                     self.broadcast_object_tf(object_type.lower(), world_pose)
 
-                    # Publish only when the tag is currently detected
                     self.location_publishers[object_type].publish(world_pose)
 
                     self.last_locations[object_type] = world_pose
 
                 except TransformException as ex:
-                    # self.get_logger().warning(
-                    #     f"Could not transform AprilTag {marker_id}: {ex}"
-                    # )
                     continue
 
                 self.last_locations[object_type] = world_pose
-
-        # for object_type, pose in self.last_locations.items():
-        #     if pose is not None:
-        #         self.location_publishers[object_type].publish(pose)
 
 
 def main(args=None):

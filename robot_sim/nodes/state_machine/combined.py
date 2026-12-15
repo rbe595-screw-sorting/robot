@@ -31,6 +31,8 @@ gripper_action = "/gen3_lite_2f_gripper_controller/gripper_cmd"
 
 def wrap_pi(a):
     return (a + math.pi) % (2.0 * math.pi) - math.pi
+
+
 # WAYPOINTS
 # Format: x, y, z, qx, qy, qz, qw
 # Position in meters, orientation in quaternion.
@@ -49,12 +51,6 @@ waypoints = {
 }
 
 
-# MOTION PLANNING CONFIGURATION
-
-# Each waypoint can use either:
-#   "cartesian"  - Straight-line end-effector movement
-#   "rrtconnect" - General collision-aware motion planning
-
 waypoint_motion = {
 
     "phase2_home": "rrtconnect",
@@ -67,11 +63,11 @@ waypoint_motion = {
 
 # PHASE 2 NODE
 
-class Phase_2(Node):
+class Combined(Node):
 
     def __init__(self):
 
-        super().__init__("phase_2")
+        super().__init__("combined")
 
         self.motion_client_group = ReentrantCallbackGroup()
 
@@ -928,11 +924,7 @@ def main(args=None):
 
     rclpy.init(args=args)
 
-    node = Phase_2()
-
-    # Run ROS callbacks in a separate thread.
-    # This allows asynchronous service/action futures
-    # to complete while control_loop() is executing.
+    node = Combined()
 
     executor = MultiThreadedExecutor(
         num_threads=2

@@ -606,10 +606,6 @@ def main(args=None):
 
     node = Phase_2()
 
-    # Run ROS callbacks in a separate thread.
-    # This allows asynchronous service/action futures
-    # to complete while control_loop() is executing.
-
     executor = MultiThreadedExecutor(
         num_threads=2
     )

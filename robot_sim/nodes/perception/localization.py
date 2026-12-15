@@ -1,27 +1,16 @@
 #!/usr/bin/env python3
-
-import asyncio
-
 import rclpy
 from rclpy.node import Node
 from rclpy.action import ActionServer, GoalResponse, CancelResponse
 from rclpy.callback_groups import ReentrantCallbackGroup
 from rclpy.executors import MultiThreadedExecutor
 from rclpy.time import Time
-from rclpy.duration import Duration
 
 from tf2_ros import Buffer, TransformListener, TransformException
 from helpers.robot_motion import ArmMover, wait_for
 
-from geometry_msgs.msg import PoseStamped
-
 from screw_sorting_interfaces.action import Relocalize
 from screw_sorting_interfaces.srv import GetLocations
-
-import time
-
-import threading
-from common_interfaces_merlab.srv import SendPose
 from rclpy.callback_groups import ReentrantCallbackGroup
 
 
@@ -458,25 +447,6 @@ class LocalizationNode(Node):
         observation_poses = [[0.35, 0.0, 0.5, 1.0, 0.0, 0.0, 0.0],
                              [0.35, 0.2, 0.4, 1.0, 0.0, 0.0, 0.0],
                              [0.35, -0.2, 0.4, 1.0, 0.0, 0.0, 0.0]]
-        # poses = []
-
-        # for x, y, z, qx, qy, qz, qw in observation_poses:
-
-        #     pose = PoseStamped()
-        #     pose.header.frame_id = self.base_frame
-        #     pose.header.stamp = self.get_clock().now().to_msg()
-
-        #     pose.pose.position.x = x
-        #     pose.pose.position.y = y
-        #     pose.pose.position.z = z
-
-        #     pose.pose.orientation.x = qx
-        #     pose.pose.orientation.y = qy
-        #     pose.pose.orientation.z = qz
-        #     pose.pose.orientation.w = qw
-
-        #     poses.append(pose)
-
 
         return observation_poses
 

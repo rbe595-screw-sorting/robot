@@ -13,7 +13,7 @@ from rclpy.node import Node
 from trajectory_msgs.msg import JointTrajectoryPoint
 
 from helpers.robot_motion import ArmMover, wait_for
-from common_interfaces_merlab.srv import SendJointTrajectory, SendJointTrajectoryPoint, SendPose, SendTwist
+from screw_sorting_interfaces.srv import SendJointTrajectory, SendJointTrajectoryPoint, SendPose, SendTwist
 
 JOINT_NAMES = [f'joint_{i}' for i in range(1, 7)]
 

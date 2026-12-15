@@ -67,11 +67,11 @@ waypoint_motion = {
 
 # PHASE 2 NODE
 
-class Phase_2(Node):
+class Phase_1(Node):
 
     def __init__(self):
 
-        super().__init__("phase_2")
+        super().__init__("phase_1")
 
         self.motion_client_group = ReentrantCallbackGroup()
 
@@ -912,11 +912,7 @@ def main(args=None):
 
     rclpy.init(args=args)
 
-    node = Phase_2()
-
-    # Run ROS callbacks in a separate thread.
-    # This allows asynchronous service/action futures
-    # to complete while control_loop() is executing.
+    node = Phase_1()
 
     executor = MultiThreadedExecutor(
         num_threads=2
