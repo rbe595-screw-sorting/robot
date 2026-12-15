@@ -19,23 +19,28 @@ from screw_sorting_interfaces.msg import ScrewDetection, ScrewDetectionArray
 from screw_sorting_interfaces.srv import SaveTrack
 
 from sklearn.preprocessing import StandardScaler
+from scipy.optimize import linear_sum_assignment
+
 import hdbscan
 from std_srvs.srv import Trigger
 
 from pathlib import Path
+from ament_index_python.packages import get_package_share_directory
 import yaml
+package_share = Path(
+    get_package_share_directory('cv_node')
+)
 
+model_path = package_share / 'weights' / 'cluster_init.yaml'
 
 class ScrewClassification(Node):
 
     def __init__(self):
         super().__init__('screw_classification')
 
-        self.declare_parameter('cluster_init_file', '/home/lankford/Documents/VisionBasedRoboticManipulation/ScrewSorting/workspace/cv_node/weights/cluster_init.yaml')
+        self.declare_parameter('cluster_init_file', model_path)
 
-        cluster_init_file = self.get_parameter(
-            'cluster_init_file'
-        ).value
+        cluster_init_file = self.get_parameter('cluster_init_file').value
 
         self.bridge = CvBridge()
 
@@ -43,10 +48,7 @@ class ScrewClassification(Node):
             Image,
             '/screw_classification/annotated_image',
             10
-)
-        # --------------------------------------------------
-        # Parameters
-        # --------------------------------------------------
+        )
 
         self.declare_parameter('min_cluster_size', 3)
         self.declare_parameter('min_samples', 2)
@@ -54,22 +56,10 @@ class ScrewClassification(Node):
         self.declare_parameter('track_timeout', 3.0)
         self.declare_parameter('debug', False)
 
-        self.min_cluster_size = self.get_parameter(
-            'min_cluster_size'
-        ).value
-
-        self.min_samples = self.get_parameter(
-            'min_samples'
-        ).value
-
-        self.max_samples = self.get_parameter(
-            'max_samples_per_track'
-        ).value
-
-        self.track_timeout = self.get_parameter(
-            'track_timeout'
-        ).value
-
+        self.min_cluster_size = self.get_parameter('min_cluster_size').value
+        self.min_samples = self.get_parameter('min_samples').value
+        self.max_samples = self.get_parameter('max_samples_per_track').value
+        self.track_timeout = self.get_parameter('track_timeout').value
         self.debug = self.get_parameter('debug').value
 
 
@@ -103,8 +93,6 @@ class ScrewClassification(Node):
         # --------------------------------------------------
         # State
         # --------------------------------------------------
-
-        self.bridge = CvBridge()
 
         # track_id -> feature observations
         self.track_features = defaultdict(
@@ -190,6 +178,7 @@ class ScrewClassification(Node):
             self.get_logger().error(response.message)
 
         return response
+    
     def save_clusters_to_yaml(self, filepath):
         filepath = Path(filepath).expanduser()
 
@@ -270,6 +259,7 @@ class ScrewClassification(Node):
                 labels.append(-1)
 
         return labels
+    
     def load_initial_clusters(self, filepath):
         filepath = Path(filepath).expanduser()
 
@@ -283,13 +273,7 @@ class ScrewClassification(Node):
             with filepath.open('r') as f:
                 data = yaml.safe_load(f)
 
-            if not isinstance(data, dict):
-                raise ValueError("YAML root must be a dictionary")
-
             clusters = data.get('clusters', [])
-
-            if not isinstance(clusters, list):
-                raise ValueError("'clusters' must be a list")
 
             loaded_count = 0
 
@@ -299,27 +283,6 @@ class ScrewClassification(Node):
                     cluster['observations'],
                     dtype=np.float32
                 )
-
-                if observations.ndim != 2 or observations.shape[1] != 5:
-                    raise ValueError(
-                        f"Cluster {cluster_id} observations must have "
-                        "shape (N, 5)"
-                    )
-
-                if len(observations) == 0:
-                    raise ValueError(
-                        f"Cluster {cluster_id} has no observations"
-                    )
-
-                if not np.all(np.isfinite(observations)):
-                    raise ValueError(
-                        f"Cluster {cluster_id} contains invalid feature values"
-                    )
-
-                if cluster_id in self.stable_cluster_centroids:
-                    raise ValueError(
-                        f"Duplicate cluster ID: {cluster_id}"
-                    )
 
                 # Initialize this cluster using its median observation.
                 self.initial_cluster_observations[cluster_id] = observations
@@ -354,8 +317,6 @@ class ScrewClassification(Node):
                 f"Failed to load cluster initialization file: {e}"
             )
     def assign_stable_cluster_ids(self, labels, track_ids, features):
-
-        from scipy.optimize import linear_sum_assignment
 
         # Find newly discovered clusters (ignore noise)
         new_cluster_ids = [
